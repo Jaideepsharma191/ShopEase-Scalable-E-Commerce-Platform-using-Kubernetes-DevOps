@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shopease-frontend
+  labels:
+    app: shopease-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: shopease-frontend
+  template:
+    metadata:
+      labels:
+        app: shopease-frontend
+    spec:
+      containers:
+      - name: shopease-frontend
+        image: shopease-frontend:latest
+        imagePullPolicy: Never # For local testing
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "64Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shopease-frontend-service
+spec:
+  type: ClusterIP
+  selector:
+    app: shopease-frontend
+  ports:
+  - port: 80
+    targetPort: 80
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: frontend-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: shopease-frontend
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 50

@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shopease-backend
+  labels:
+    app: shopease-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: shopease-backend
+  template:
+    metadata:
+      labels:
+        app: shopease-backend
+    spec:
+      containers:
+      - name: shopease-backend
+        image: shopease-backend:latest
+        imagePullPolicy: Never # For local development
+        ports:
+        - containerPort: 5000
+        env:
+        - name: MONGO_URI
+          value: "mongodb://mongodb-service:27017/shopease"
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shopease-backend-service
+spec:
+  type: ClusterIP
+  selector:
+    app: shopease-backend
+  ports:
+  - port: 5000
+    targetPort: 5000
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: shopease-backend
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 50
